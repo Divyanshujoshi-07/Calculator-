@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #f0f0f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+    }
+
+    .calculator {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      padding: 20px;
+      width: 300px;
+    }
+
+    /* ── Display ── */
+    .display {
+      background: #222;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: right;
+    }
+
+    .display .expression {
+      color: #888;
+      font-size: 14px;
+      min-height: 20px;
+      margin-bottom: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .display .result {
+      color: #fff;
+      font-size: 36px;
+      font-weight: bold;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ── Button Grid ── */
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: bold;
+      height: 60px;
+      transition: background 0.1s, transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.94);
+    }
+
+    /* Number buttons */
+    .btn-num {
+      background: #f0f0f0;
+      color: #333;
+    }
+    .btn-num:hover { background: #e0e0e0; }
+
+    /* Function buttons: AC, +/-, % */
+    .btn-fn {
+      background: #d0d0d0;
+      color: #333;
+      font-size: 15px;
+    }
+    .btn-fn:hover { background: #c0c0c0; }
+
+    /* Operator buttons */
+    .btn-op {
+      background: #ff9500;
+      color: #fff;
+      font-size: 22px;
+    }
+    .btn-op:hover { background: #e08800; }
+    .btn-op.active { background: #fff; color: #ff9500; }
+
+    /* Equals button */
+    .btn-eq {
+      background: #ff9500;
+      color: #fff;
+      font-size: 22px;
+    }
+    .btn-eq:hover { background: #e08800; }
+
+    /* Zero spans 2 columns */
+    .span2 {
+      grid-column: span 2;
+      text-align: left;
+      padding-left: 22px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator">
+
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <div class="buttons">
+    <!-- Row 1 -->
+    <button class="btn-fn"         onclick="clearAll()">AC</button>
+    <button class="btn-fn"         onclick="toggleSign()">+/−</button>
+    <button class="btn-fn"         onclick="percent()">%</button>
+    <button class="btn-op" id="op-÷" onclick="setOperator('÷')">÷</button>
+
+    <!-- Row 2 -->
+    <button class="btn-num"        onclick="inputNum('7')">7</button>
+    <button class="btn-num"        onclick="inputNum('8')">8</button>
+    <button class="btn-num"        onclick="inputNum('9')">9</button>
+    <button class="btn-op" id="op-×" onclick="setOperator('×')">×</button>
+
+    <!-- Row 3 -->
+    <button class="btn-num"        onclick="inputNum('4')">4</button>
+    <button class="btn-num"        onclick="inputNum('5')">5</button>
+    <button class="btn-num"        onclick="inputNum('6')">6</button>
+    <button class="btn-op" id="op-−" onclick="setOperator('−')">−</button>
+
+    <!-- Row 4 -->
+    <button class="btn-num"        onclick="inputNum('1')">1</button>
+    <button class="btn-num"        onclick="inputNum('2')">2</button>
+    <button class="btn-num"        onclick="inputNum('3')">3</button>
+    <button class="btn-op" id="op-+" onclick="setOperator('+')">+</button>
+
+    <!-- Row 5 -->
+    <button class="btn-num span2"  onclick="inputNum('0')">0</button>
+    <button class="btn-num"        onclick="inputDot()">.</button>
+    <button class="btn-eq"         onclick="calculate()">=</button>
+  </div>
+
+</div>
+
+<script>
+  // ── State ──
+  let current      = "0";   // number currently shown
+  let previous     = null;  // number before the operator
+  let operator     = null;  // current operator: +, −, ×, ÷
+  let freshResult  = false; // true right after = was pressed
+
+  const resultEl     = document.getElementById("result");
+  const expressionEl = document.getElementById("expression");
+
+  // ── Update screen ──
+  function updateDisplay() {
+    resultEl.textContent = current;
+
+    if (operator && previous !== null) {
+      expressionEl.textContent = previous + " " + operator;
+    } else {
+      expressionEl.textContent = "";
+    }
+  }
+
+  // ── Number input ──
+  function inputNum(num) {
+    if (freshResult) {
+      current = num;
+      freshResult = false;
+    } else if (current === "0") {
+      current = num;
+    } else {
+      if (current.length >= 12) return; // max digits
+      current += num;
+    }
+    updateDisplay();
+  }
+
+  // ── Decimal point ──
+  function inputDot() {
+    if (freshResult) { current = "0."; freshResult = false; updateDisplay(); return; }
+    if (!current.includes(".")) {
+      current += ".";
+      updateDisplay();
+    }
+  }
+
+  // ── Set operator ──
+  function setOperator(op) {
+    // If already have operator + pending number, calculate first
+    if (operator && !freshResult) {
+      calculate(true); // silent calc, keep operator flow
+    }
+
+    previous = current;
+    operator = op;
+    freshResult = true; // next digit starts fresh
+
+    // Highlight active operator button
+    document.querySelectorAll(".btn-op").forEach(b => b.classList.remove("active"));
+    const opBtn = document.getElementById("op-" + op);
+    if (opBtn) opBtn.classList.add("active");
+
+    updateDisplay();
+  }
+
+  // ── Calculate ──
+  function calculate(silent) {
+    if (!operator || previous === null) return;
+
+    const a = parseFloat(previous);
+    const b = parseFloat(current);
+    let answer;
+
+    switch (operator) {
+      case "+": answer = a + b; break;
+      case "−": answer = a - b; break;
+      case "×": answer = a * b; break;
+      case "÷":
+        if (b === 0) { current = "Error"; operator = null; previous = null; updateDisplay(); return; }
+        answer = a / b;
+        break;
+    }
+
+    // Round to avoid floating point weirdness (e.g. 0.1 + 0.2)
+    answer = parseFloat(answer.toPrecision(12));
+
+    if (!silent) {
+      expressionEl.textContent = previous + " " + operator + " " + current + " =";
+      operator = null;
+      previous = null;
+      freshResult = true;
+      document.querySelectorAll(".btn-op").forEach(b => b.classList.remove("active"));
+    }
+
+    current = String(answer);
+    if (!silent) updateDisplay();
+  }
+
+  // ── AC: clear everything ──
+  function clearAll() {
+    current = "0";
+    previous = null;
+    operator = null;
+    freshResult = false;
+    document.querySelectorAll(".btn-op").forEach(b => b.classList.remove("active"));
+    updateDisplay();
+  }
+
+  // ── Toggle sign ──
+  function toggleSign() {
+    if (current === "0" || current === "Error") return;
+    current = current.startsWith("-") ? current.slice(1) : "-" + current;
+    updateDisplay();
+  }
+
+  // ── Percent ──
+  function percent() {
+    current = String(parseFloat(current) / 100);
+    updateDisplay();
+  }
+
+  // ── Keyboard support ──
+  document.addEventListener("keydown", function(e) {
+    if (e.key >= "0" && e.key <= "9") inputNum(e.key);
+    else if (e.key === ".")           inputDot();
+    else if (e.key === "+")           setOperator("+");
+    else if (e.key === "-")           setOperator("−");
+    else if (e.key === "*")           setOperator("×");
+    else if (e.key === "/")           { e.preventDefault(); setOperator("÷"); }
+    else if (e.key === "Enter" || e.key === "=") calculate();
+    else if (e.key === "Escape")      clearAll();
+    else if (e.key === "Backspace") {
+      if (current.length > 1) current = current.slice(0, -1);
+      else current = "0";
+      updateDisplay();
+    }
+  });
+
+  // Init
+  updateDisplay();
+</script>
+
+</body>
+</html>
